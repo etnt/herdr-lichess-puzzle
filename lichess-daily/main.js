@@ -168,7 +168,8 @@ export default class LichessDaily extends View {
     try {
       // dir is passed as a positional parameter ("$1"), never interpolated into
       // the shell string, so paths with quotes or spaces stay safe.
-      const r = await exec("sh", ["-c", 'ls -t "$1"/cache/*.json 2>/dev/null | head -n 1', "sh", dir], { timeout: 5000 });
+      // Only dated day files: next.json is a random puzzle, not a day's puzzle.
+      const r = await exec("sh", ["-c", 'ls -t "$1"/cache/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json 2>/dev/null | head -n 1', "sh", dir], { timeout: 5000 });
       const line = r.stdout.trim().split("\n")[0];
       return line || null;
     } catch {

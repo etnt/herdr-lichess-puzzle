@@ -11,10 +11,10 @@
 // giving up. Dates are UTC — Lichess's daily puzzle rolls over at UTC midnight.
 
 import {
-  existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync,
+  existsSync, mkdirSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { isLegalUci, replaySan } from "./chess.js";
 
 export const PUZZLE_URL = "https://lichess.org/api/puzzle/daily";
@@ -128,7 +128,17 @@ function prune(cacheDir, today) {
 }
 
 // Entry point: only when executed directly, not when the tests import this file.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Compare real paths: install.sh symlinks the mod folder, so argv[1] can be the
+// symlink while import.meta.url is the resolved file. Comparing the raw URLs made
+// the fetcher silently do nothing when run through the symlink.
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+if (isMain()) {
   run({ next: process.argv.includes("--next") })
     .then((r) => {
       console.error(`${r.cached ? "cache hit" : "fetched"}: ${r.file}`);
